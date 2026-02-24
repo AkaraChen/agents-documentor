@@ -1,5 +1,6 @@
 import type { AgentAdapter, DocMode, GenerationInput } from "./types.js";
 import { isCommandAvailable } from "./types.js";
+import { buildClaudeInitPrompt } from "../prompts/claude-init.js";
 
 export class ClaudeCodeAdapter implements AgentAdapter {
   readonly id = "claude" as const;
@@ -13,33 +14,14 @@ export class ClaudeCodeAdapter implements AgentAdapter {
   }
 
   buildPrompt(input: GenerationInput): string {
-    if (!input.isRepoRoot || !input.isMonorepoRoot) {
-      return "/init";
-    }
-
-    const indexInstruction = buildMonorepoRootInstruction(input.childDocIndex, "CLAUDE.md / AGENTS.md");
-    return `/init\n\n${indexInstruction}`;
+    return buildClaudeInitPrompt({
+      targetDoc: "CLAUDE.md",
+      isMonorepoRoot: input.isRepoRoot && input.isMonorepoRoot,
+      childDocIndex: input.childDocIndex
+    });
   }
 
-  buildCommand(prompt: string): string[] {
-    return ["claude", "-p", prompt];
+  buildCommand(prompt: string, options?: { verbose?: boolean; outputFile?: string }): string[] {
+    return ["claude", "--no-session-persistence", "--permission-mode", "bypassPermissions", "-p", prompt];
   }
-}
-
-function buildMonorepoRootInstruction(paths: string[], docLabel: string): string {
-  const lines = [
-    "Additional instruction:",
-    "This is a monorepo root.",
-    `In the root document, add a short index section listing where other ${docLabel} files are located.`,
-    "Do not duplicate detailed package-level content from those files."
-  ];
-
-  if (paths.length > 0) {
-    lines.push("Known subpackage doc locations:");
-    for (const docPath of paths) {
-      lines.push(`- ${docPath}`);
-    }
-  }
-
-  return lines.join("\n");
 }

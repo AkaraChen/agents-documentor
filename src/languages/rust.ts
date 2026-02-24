@@ -1,17 +1,27 @@
 import { readFile } from "node:fs/promises";
 import path from "node:path";
-import { execFile } from "node:child_process";
-import { promisify } from "node:util";
-import { walkForFile } from "../fs-utils.js";
+import { execa } from "execa";
+import { globby } from "globby";
 import type { LanguageDetector, LanguageTarget, ScanContext } from "./types.js";
-
-const execFileAsync = promisify(execFile);
 
 export class RustDetector implements LanguageDetector {
   readonly id = "rust" as const;
 
   async detect(ctx: ScanContext): Promise<LanguageTarget[]> {
-    const cargoTomls = await walkForFile(ctx.repoRoot, "Cargo.toml");
+    const cargoTomls = await globby("**/Cargo.toml", {
+      cwd: ctx.repoRoot,
+      absolute: true,
+      gitignore: true,
+      ignore: [
+        "**/node_modules/**",
+        "**/.git/**",
+        "**/dist/**",
+        "**/build/**",
+        "**/target/**",
+        "**/.next/**",
+        "**/.turbo/**"
+      ]
+    });
     if (cargoTomls.length === 0) {
       return [];
     }
@@ -67,7 +77,7 @@ export class RustDetector implements LanguageDetector {
     verbose: boolean
   ): Promise<string[]> {
     try {
-      const { stdout } = await execFileAsync("cargo", [
+      const { stdout } = await execa("cargo", [
         "metadata",
         "--format-version",
         "1",

@@ -1,7 +1,4 @@
-import { execFile } from "node:child_process";
-import { promisify } from "node:util";
-
-const execFileAsync = promisify(execFile);
+import { execa } from "execa";
 
 export type AgentId = "claude" | "codex";
 export type DocMode = "native" | "claude";
@@ -20,12 +17,12 @@ export interface AgentAdapter {
   isAvailable(): Promise<boolean>;
   getPrimaryDocFile(docMode: DocMode): string;
   buildPrompt(input: GenerationInput): string;
-  buildCommand(prompt: string): string[];
+  buildCommand(prompt: string, options?: { verbose?: boolean; outputFile?: string }): string[];
 }
 
 export async function isCommandAvailable(binaryName: string): Promise<boolean> {
   try {
-    await execFileAsync(binaryName, ["--version"]);
+    await execa(binaryName, ["--version"]);
     return true;
   } catch {
     return false;
