@@ -1,0 +1,26 @@
+{
+  "name": "agents-documentor",
+  "version": "1.0.0",
+  "description": "Generate and maintain CLAUDE.md / AGENTS.md across polyglot monorepos.",
+  "type": "module",
+  "main": "dist/main.js",
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "dev": "tsx src/main.ts",
+    "scan": "tsx src/main.ts scan",
+    "generate": "tsx src/main.ts generate",
+    "test": "echo \"No tests yet\""
+  },
+  "bin": {
+    "agents-documentor": "./dist/main.js"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "packageManager": "pnpm@10.28.2",
+  "devDependencies": {
+    "@types/node": "^24.3.0",
+    "tsx": "^4.20.5",
+    "typescript": "^5.9.2"
+  }
+}
