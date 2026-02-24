@@ -1,6 +1,5 @@
 import type { AgentAdapter, DocMode, GenerationInput } from "./types.js";
 import { isCommandAvailable } from "./types.js";
-import { buildClaudeInitPrompt } from "../prompts/claude-init.js";
 
 export class ClaudeCodeAdapter implements AgentAdapter {
   readonly id = "claude" as const;
@@ -14,14 +13,36 @@ export class ClaudeCodeAdapter implements AgentAdapter {
   }
 
   buildPrompt(input: GenerationInput): string {
-    return buildClaudeInitPrompt({
-      targetDoc: "CLAUDE.md",
-      isMonorepoRoot: input.isRepoRoot && input.isMonorepoRoot,
-      childDocIndex: input.childDocIndex
-    });
+    if (input.isRepoRoot && input.isMonorepoRoot) {
+      const lines = [
+        "/init",
+        "In the repository root CLAUDE.md, add a short index listing where other CLAUDE.md and AGENTS.md files are located.",
+        "Do not duplicate detailed package-level content from child docs."
+      ];
+      if (input.childDocIndex.length > 0) {
+        lines.push("Known child doc locations:");
+        for (const docPath of input.childDocIndex) {
+          lines.push(`- ${docPath}`);
+        }
+      }
+      return lines.join("\n");
+    }
+    return "/init";
   }
 
   buildCommand(prompt: string, options?: { verbose?: boolean; outputFile?: string }): string[] {
-    return ["claude", "--no-session-persistence", "--permission-mode", "bypassPermissions", "-p", prompt];
+    return [
+      "claude",
+      "--model",
+      "sonnet",
+      "--no-session-persistence",
+      "--dangerously-skip-permissions",
+      "--strict-mcp-config",
+      "--mcp-config",
+      '{"mcpServers":{}}',
+      "-p",
+      ...(options?.verbose ? ["--verbose"] : []),
+      prompt
+    ];
   }
 }
