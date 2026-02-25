@@ -1,5 +1,5 @@
-import type { AgentAdapter, AgentId, DocMode } from "../agents/types.js";
-import type { LanguageId } from "../languages/types.js";
+import type { AgentAdapter, AgentId, DocMode } from "../agents/types.ts";
+import type { LanguageId } from "../languages/types.ts";
 
 export interface CliOptions {
   command: "scan" | "generate";

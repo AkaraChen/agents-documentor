@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 
-import { parseCliOptions } from "./cli/options.js";
+import { parseCliOptions } from "./cli/options.ts";
 import {
   buildTasks,
   detectTargets,
@@ -10,8 +10,8 @@ import {
   mergeTargets,
   printScanReport,
   resolveRepoRoot
-} from "./core/discovery.js";
-import { assertAdaptersAvailable, runTasksWithRootLast } from "./core/execution.js";
+} from "./core/discovery.ts";
+import { assertAdaptersAvailable, runTasksWithRootLast } from "./core/execution.ts";
 
 async function main(): Promise<void> {
   const options = parseCliOptions(process.argv.slice(2));

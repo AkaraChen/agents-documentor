@@ -1,6 +1,6 @@
 import path from "node:path";
 import { globby } from "globby";
-import type { LanguageDetector, LanguageTarget, ScanContext } from "./types.js";
+import type { LanguageDetector, LanguageTarget, ScanContext } from "./types.ts";
 
 export class JsTsDetector implements LanguageDetector {
   readonly id = "js-ts" as const;

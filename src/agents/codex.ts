@@ -1,6 +1,6 @@
-import type { AgentAdapter, DocMode, GenerationInput } from "./types.js";
-import { isCommandAvailable } from "./types.js";
-import { buildClaudeInitPrompt } from "../prompts/claude-init.js";
+import type { AgentAdapter, DocMode, GenerationInput } from "./types.ts";
+import { isCommandAvailable } from "./types.ts";
+import { buildClaudeInitPrompt } from "../prompts/claude-init.ts";
 
 export class CodexAdapter implements AgentAdapter {
   readonly id = "codex" as const;

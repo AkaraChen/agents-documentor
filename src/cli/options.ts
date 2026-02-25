@@ -1,7 +1,7 @@
 import meow from "meow";
-import type { AgentId, DocMode } from "../agents/types.js";
-import type { LanguageId } from "../languages/types.js";
-import type { CliOptions } from "../core/types.js";
+import type { AgentId, DocMode } from "../agents/types.ts";
+import type { LanguageId } from "../languages/types.ts";
+import type { CliOptions } from "../core/types.ts";
 
 const VALID_AGENTS = new Set<AgentId>(["claude", "codex"]);
 const VALID_LANGUAGES = new Set<LanguageId>(["js-ts", "rust"]);

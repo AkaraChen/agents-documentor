@@ -2,7 +2,7 @@ import { readFile } from "node:fs/promises";
 import path from "node:path";
 import { execa } from "execa";
 import { globby } from "globby";
-import type { LanguageDetector, LanguageTarget, ScanContext } from "./types.js";
+import type { LanguageDetector, LanguageTarget, ScanContext } from "./types.ts";
 
 export class RustDetector implements LanguageDetector {
   readonly id = "rust" as const;

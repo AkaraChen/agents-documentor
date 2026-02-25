@@ -12,7 +12,7 @@ Generate and maintain `CLAUDE.md` / `AGENTS.md` across polyglot monorepos by orc
 
 ## Requirements
 
-- Node.js 20+
+- Node.js 22.6+ (22.18+ recommended)
 - `pnpm`
 - At least one agent CLI installed:
   - `claude`
@@ -20,21 +20,37 @@ Generate and maintain `CLAUDE.md` / `AGENTS.md` across polyglot monorepos by orc
 
 ## Install
 
+Global install directly from GitHub:
+
+```bash
+npm install -g github:AkaraChen/agents-documentor
+# or
+pnpm add -g github:AkaraChen/agents-documentor
+```
+
+After install:
+
+```bash
+agents-documentor --help
+```
+
+The same command is also provided in `package.json` script:
+
+```bash
+npm run install:github
+```
+
+Local development install:
+
 ```bash
 pnpm install
-pnpm build
+pnpm typecheck
 ```
 
-Run from source:
+Run from source with Node's TypeScript stripping:
 
 ```bash
-pnpm dev -- generate
-```
-
-Or after build:
-
-```bash
-node dist/main.js generate
+node --experimental-strip-types src/main.ts generate
 ```
 
 ## Usage
@@ -86,6 +102,7 @@ pnpm dev -- generate --doc-mode native
 
 ## Project structure
 
+- `bin/agents-documentor.js` CLI launcher (Node native TS execution)
 - `src/main.ts` CLI entrypoint
 - `src/core/discovery.ts` target discovery and task construction
 - `src/core/execution.ts` command execution, concurrency, symlink handling

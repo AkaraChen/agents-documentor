@@ -1,8 +1,8 @@
 import { access, lstat, readlink, rm, symlink } from "node:fs/promises";
 import path from "node:path";
 import { execa } from "execa";
-import type { AgentAdapter } from "../agents/types.js";
-import type { AgentTask, TaskResult, TaskRunOptions } from "./types.js";
+import type { AgentAdapter } from "../agents/types.ts";
+import type { AgentTask, TaskResult, TaskRunOptions } from "./types.ts";
 
 export async function assertAdaptersAvailable(adapters: AgentAdapter[]): Promise<void> {
   const checks = await Promise.all(adapters.map(async (adapter) => [adapter, await adapter.isAvailable()] as const));

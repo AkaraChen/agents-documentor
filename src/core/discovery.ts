@@ -1,12 +1,12 @@
 import path from "node:path";
 import { execa } from "execa";
-import { ClaudeCodeAdapter } from "../agents/cc.js";
-import { CodexAdapter } from "../agents/codex.js";
-import type { AgentAdapter, AgentId, DocMode } from "../agents/types.js";
-import { JsTsDetector } from "../languages/js.js";
-import { RustDetector } from "../languages/rust.js";
-import type { LanguageDetector, LanguageId, LanguageTarget } from "../languages/types.js";
-import type { AgentTask, DirectoryTarget } from "./types.js";
+import { ClaudeCodeAdapter } from "../agents/cc.ts";
+import { CodexAdapter } from "../agents/codex.ts";
+import type { AgentAdapter, AgentId, DocMode } from "../agents/types.ts";
+import { JsTsDetector } from "../languages/js.ts";
+import { RustDetector } from "../languages/rust.ts";
+import type { LanguageDetector, LanguageId, LanguageTarget } from "../languages/types.ts";
+import type { AgentTask, DirectoryTarget } from "./types.ts";
 
 export async function resolveRepoRoot(startPath: string): Promise<string> {
   try {
