@@ -1,4 +1,4 @@
-import { access, lstat, readFile, readlink, rm, stat, symlink, writeFile } from "node:fs/promises";
+import { access, lstat, readlink, rm, symlink } from "node:fs/promises";
 import path from "node:path";
 import { execa } from "execa";
 import type { AgentAdapter } from "../agents/types.js";
@@ -37,7 +37,6 @@ async function runTask(task: AgentTask, options: TaskRunOptions): Promise<TaskRe
   });
 
   const primaryDoc = task.adapter.getPrimaryDocFile(options.docMode);
-  const primaryDocPath = path.join(task.target.dir, primaryDoc);
   const command = task.adapter.buildCommand(prompt, {
     verbose: options.verbose,
     outputFile: primaryDoc
@@ -58,70 +57,7 @@ async function runTask(task: AgentTask, options: TaskRunOptions): Promise<TaskRe
     options.verbose
   );
   if (!execution.ok) {
-    if (task.adapter.id === "claude" && (await hasUsableDocFile(primaryDocPath, primaryDoc))) {
-      if (options.verbose) {
-        console.warn(
-          `[claude] ${dirLabel}: process ended with "${execution.message}" but usable ${primaryDoc} exists; continuing.`
-        );
-      }
-    } else {
-      return { ok: false, dir: task.target.dir, agent: task.adapter.id, message: execution.message };
-    }
-  }
-
-  if (task.adapter.id === "claude") {
-    if (await exists(primaryDocPath)) {
-      const current = await readFile(primaryDocPath, "utf8");
-      const markdown = sanitizeGeneratedMarkdown(current).trim();
-      if (markdown.length === 0) {
-        return {
-          ok: false,
-          dir: task.target.dir,
-          agent: task.adapter.id,
-          message: `${primaryDoc} is empty after Claude execution.`
-        };
-      }
-      if (primaryDoc === "CLAUDE.md" && !/^#\s*CLAUDE\.md\b/im.test(markdown)) {
-        return {
-          ok: false,
-          dir: task.target.dir,
-          agent: task.adapter.id,
-          message: `${primaryDoc} is not valid markdown content (missing '# CLAUDE.md' heading).`
-        };
-      }
-      const normalized = `${markdown}\n`;
-      if (current !== normalized) {
-        await writeFile(primaryDocPath, normalized, "utf8");
-      }
-    } else {
-      const markdown = sanitizeGeneratedMarkdown(extractClaudeMarkdown(execution.stdout)).trim();
-      if (markdown.length === 0) {
-        return {
-          ok: false,
-          dir: task.target.dir,
-          agent: task.adapter.id,
-          message: "Claude returned empty stdout and did not create documentation file."
-        };
-      }
-      if (primaryDoc === "CLAUDE.md" && !/^#\s*CLAUDE\.md\b/im.test(markdown)) {
-        return {
-          ok: false,
-          dir: task.target.dir,
-          agent: task.adapter.id,
-          message: "Claude output is not full CLAUDE.md markdown (missing '# CLAUDE.md' heading)."
-        };
-      }
-      await writeFile(primaryDocPath, `${markdown}\n`, "utf8");
-    }
-  } else {
-    const outputPath = primaryDocPath;
-    if (await exists(outputPath)) {
-      const content = await readFile(outputPath, "utf8");
-      const sanitized = sanitizeGeneratedMarkdown(content);
-      if (sanitized !== content) {
-        await writeFile(outputPath, sanitized, "utf8");
-      }
-    }
+    return { ok: false, dir: task.target.dir, agent: task.adapter.id, message: execution.message };
   }
 
   if (
@@ -153,27 +89,20 @@ async function executeCommand(
     cwd,
     timeout: timeoutMs,
     reject: false,
-    all: true
+    stdio: ["ignore", streamOutput ? "inherit" : "pipe", streamOutput ? "inherit" : "pipe"],
   });
-
-  if (streamOutput && subprocess.all) {
-    subprocess.all.on("data", (chunk) => {
-      process.stdout.write(String(chunk));
-    });
-  }
 
   const result = await subprocess;
   if (result.exitCode === 0) {
-    return { ok: true, message: "ok", stdout: result.stdout };
+    return { ok: true, message: "ok", stdout: result.stdout || '' };
   }
 
-  const message = result.timedOut
-    ? `timed out after ${timeoutMs}ms`
-    : result.stderr.trim() ||
-      result.stdout.trim() ||
-      result.all?.trim() ||
-      `exit code ${String(result.exitCode)}`;
-  return { ok: false, message: message.slice(0, 500), stdout: result.stdout };
+  const message =
+    result.stderr?.trim() ||
+    result.stdout?.trim() ||
+    result.shortMessage ||
+    `exit code ${String(result.exitCode)}`;
+  return { ok: false, message: message.slice(0, 500), stdout: result.stdout || '' };
 }
 
 async function ensureAgentsSymlink(
@@ -232,25 +161,6 @@ async function exists(filePath: string): Promise<boolean> {
   }
 }
 
-async function hasUsableDocFile(filePath: string, docName: string): Promise<boolean> {
-  try {
-    const fileStat = await stat(filePath);
-    if (!fileStat.isFile()) {
-      return false;
-    }
-    const content = sanitizeGeneratedMarkdown(await readFile(filePath, "utf8")).trim();
-    if (content.length === 0) {
-      return false;
-    }
-    if (docName === "CLAUDE.md" && !/^#\s*CLAUDE\.md\b/im.test(content)) {
-      return false;
-    }
-    return true;
-  } catch {
-    return false;
-  }
-}
-
 function relPath(root: string, dir: string): string {
   if (root === dir) {
     return ".";
@@ -270,105 +180,6 @@ function formatCommandArg(arg: string): string {
     return `${JSON.stringify(`${arg.slice(0, 137)}...`)}`;
   }
   return arg;
-}
-
-function sanitizeGeneratedMarkdown(markdown: string): string {
-  const filtered = markdown
-    .split("\n")
-    .filter((line) => {
-      const hasRulePath = /(\.cursor\/rules|\.cursorrules|copilot-instructions\.md)/i.test(line);
-      const isAbsenceStatement =
-        /\b(no|not found|were found|does not exist|are present|not present)\b/i.test(line);
-      return !(hasRulePath && isAbsenceStatement);
-    })
-    .join("\n");
-
-  return filtered.replace(/\n{3,}/g, "\n\n");
-}
-
-function extractClaudeMarkdown(output: string): string {
-  const trimmed = output.trim();
-  const parsedDirect = tryParseJson(trimmed);
-  const directMarkdown = extractMarkdownFromJson(parsedDirect);
-  if (directMarkdown) {
-    return directMarkdown;
-  }
-
-  const parsedLines = trimmed
-    .split("\n")
-    .map((line) => line.trim())
-    .filter((line) => line.startsWith("{") && line.endsWith("}"))
-    .map((line) => tryParseJson(line));
-  for (let index = parsedLines.length - 1; index >= 0; index -= 1) {
-    const markdown = extractMarkdownFromJson(parsedLines[index]);
-    if (markdown) {
-      return markdown;
-    }
-  }
-
-  const structuredMatch = trimmed.match(
-    /"structured_output"\s*:\s*\{\s*"markdown"\s*:\s*"([\s\S]*?)"\s*\}/
-  );
-  if (structuredMatch) {
-    try {
-      return JSON.parse(`"${structuredMatch[1]}"`) as string;
-    } catch {
-      // fall through
-    }
-  }
-
-  try {
-    const parsed = JSON.parse(trimmed);
-    if (typeof parsed === "string") {
-      return parsed;
-    }
-  } catch {
-    // Fallback to raw output when not valid JSON.
-  }
-  return trimmed;
-}
-
-function tryParseJson(value: string): unknown {
-  try {
-    return JSON.parse(value) as unknown;
-  } catch {
-    return undefined;
-  }
-}
-
-function extractMarkdownFromJson(value: unknown): string | undefined {
-  if (!value || typeof value !== "object") {
-    return undefined;
-  }
-
-  if (Array.isArray(value)) {
-    for (let index = value.length - 1; index >= 0; index -= 1) {
-      const markdown = extractMarkdownFromJson(value[index]);
-      if (markdown) {
-        return markdown;
-      }
-    }
-    return undefined;
-  }
-
-  const record = value as Record<string, unknown>;
-
-  if (typeof record.markdown === "string") {
-    return record.markdown;
-  }
-  if (typeof record.result === "string" && /^#\s*CLAUDE\.md\b/im.test(record.result)) {
-    return record.result;
-  }
-
-  const structured = record.structured_output;
-  if (structured && typeof structured === "object") {
-    const markdown = (structured as Record<string, unknown>).markdown;
-    if (typeof markdown === "string") {
-      return markdown;
-    }
-  }
-
-  return undefined;
 }
 
 async function runWithConcurrency<T, R>(
