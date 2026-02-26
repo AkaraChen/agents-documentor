@@ -3,7 +3,7 @@ import type { AgentId, DocMode } from "../agents/types.ts";
 import type { LanguageId } from "../languages/types.ts";
 import type { CliOptions } from "../core/types.ts";
 
-const VALID_AGENTS = new Set<AgentId>(["claude", "codex"]);
+const VALID_AGENTS = new Set<AgentId>(["claude", "codex", "gemini"]);
 const VALID_LANGUAGES = new Set<LanguageId>(["js-ts", "rust"]);
 const VALID_DOC_MODES = new Set<DocMode>(["native", "claude"]);
 
@@ -15,7 +15,7 @@ Usage
 
 Options
   --repo, -C               Repository path (default: cwd)
-  --agents, --agent        Comma-separated agents (claude,codex)
+  --agents, --agent        Comma-separated agents (claude,codex,gemini)
   --languages, --language  Comma-separated languages (js-ts,rust)
   --doc-mode               native|claude
   --dry-run                Print commands only

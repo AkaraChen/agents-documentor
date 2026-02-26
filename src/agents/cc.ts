@@ -1,6 +1,6 @@
 import type { AgentAdapter, DocMode, GenerationInput } from "./types.ts";
 import { isCommandAvailable } from "./types.ts";
-import { buildClaudeInitPrompt } from "../prompts/claude-init.ts";
+import { buildAgentInitPrompt } from "../prompts/claude-init.ts";
 
 export class ClaudeCodeAdapter implements AgentAdapter {
   readonly id = "claude" as const;
@@ -14,7 +14,7 @@ export class ClaudeCodeAdapter implements AgentAdapter {
   }
 
   buildPrompt(input: GenerationInput): string {
-    return buildClaudeInitPrompt({
+    return buildAgentInitPrompt({
       targetDoc: "CLAUDE.md",
       isMonorepoRoot: input.isRepoRoot && input.isMonorepoRoot,
       childDocIndex: input.childDocIndex

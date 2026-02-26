@@ -2,6 +2,7 @@ import path from "node:path";
 import { execa } from "execa";
 import { ClaudeCodeAdapter } from "../agents/cc.ts";
 import { CodexAdapter } from "../agents/codex.ts";
+import { GeminiAdapter } from "../agents/gemini.ts";
 import type { AgentAdapter, AgentId, DocMode } from "../agents/types.ts";
 import { JsTsDetector } from "../languages/js.ts";
 import { RustDetector } from "../languages/rust.ts";
@@ -28,7 +29,8 @@ export function getDetectors(languages: LanguageId[]): LanguageDetector[] {
 export function getAdapters(agents: AgentId[]): AgentAdapter[] {
   const all: Record<AgentId, AgentAdapter> = {
     claude: new ClaudeCodeAdapter(),
-    codex: new CodexAdapter()
+    codex: new CodexAdapter(),
+    gemini: new GeminiAdapter()
   };
   return agents.map((id) => all[id]);
 }

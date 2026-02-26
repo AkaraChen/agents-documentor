@@ -1,12 +1,12 @@
-export function buildClaudeInitPrompt(params: {
-  targetDoc: "CLAUDE.md" | "AGENTS.md";
+export function buildAgentInitPrompt(params: {
+  targetDoc: string;
   isMonorepoRoot: boolean;
   childDocIndex: string[];
 }): string {
   const { targetDoc, isMonorepoRoot, childDocIndex } = params;
 
   const lines = [
-    `Please analyze this codebase and create a ${targetDoc} file, which will be given to future instances of Claude Code to operate in this repository.`,
+    `Please analyze this codebase and create a ${targetDoc} file, which will be given to future instances of an AI agent to operate in this repository.`,
     "",
     "What to add:",
     "",
@@ -15,8 +15,8 @@ export function buildClaudeInitPrompt(params: {
     "",
     "Usage notes:",
     "",
-    "- If there's already a CLAUDE.md, suggest improvements to it.",
-    "- When you make the initial CLAUDE.md, do not repeat yourself and do not include obvious instructions like: Provide helpful error messages to users, Write unit tests for all new utilities, Never include sensitive information (API keys, tokens) in code or commits.",
+    `- If there's already a ${targetDoc}, suggest improvements to it.`,
+    `- When you make the initial ${targetDoc}, do not repeat yourself and do not include obvious instructions like: Provide helpful error messages to users, Write unit tests for all new utilities, Never include sensitive information (API keys, tokens) in code or commits.`,
     "- Avoid listing every component or file structure that can be easily discovered.",
     "- Don't include generic development practices.",
     "- If there are Cursor rules (in .cursor/rules/ or .cursorrules) or Copilot rules (in .github/copilot-instructions.md), include only the important parts if they exist.",

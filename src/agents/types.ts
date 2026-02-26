@@ -1,6 +1,6 @@
 import { execa } from "execa";
 
-export type AgentId = "claude" | "codex";
+export type AgentId = "claude" | "codex" | "gemini";
 export type DocMode = "native" | "claude";
 
 export interface GenerationInput {
