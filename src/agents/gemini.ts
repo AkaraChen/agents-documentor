@@ -23,9 +23,9 @@ export class GeminiAdapter implements AgentAdapter {
   }
 
   buildCommand(prompt: string, options?: { verbose?: boolean; outputFile?: string }): string[] {
-    const command = ["gemini", "-y"];
+    const command = ["gemini", "--approval-mode=yolo"];
     if (options?.verbose) {
-      command.push("--output-format", "stream-json");
+      command.push("--output-format=stream-json");
     }
     command.push(prompt);
     return command;
